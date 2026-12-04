@@ -1,11 +1,58 @@
-- Re-run inst/scripts/run_benchmarks.sh on kjohnson3, lconway, rex3, and xps15,
+o 'defaultSinkAutoGrid(sink)' can choose a bad grid of blocks.
+  The function is called behind the scene by writeHDF5Array() and
+  writeTENxMatrix() (and also by writeZarrArray() and writeZarrSparseMatrix()
+  from the ZarrArray package) to define the grid to use for block processing.
+  Here are 2 situations where the grid choosen by 'defaultSinkAutoGrid(sink)'
+  is far from being optimal:
+
+    library(HDF5Array)
+    svt <- poissonSparseMatrix(3750, 55000, density=0.4) * c(0.1, -0.1)
+    TENx <- writeTENxMatrix(svt, verbose=TRUE)
+    chunkdim(TENx)  # physical chunks are single columns
+    # [1] 3750    1
+
+    ## --- EXAMPLE 1 ---
+    ## Calling writeHDF5Array() and explicitly setting the chunk geometry
+    ## to full rows:
+    writeHDF5Array(TENx, chunkdim=c(1, 55000), verbose=TRUE)
+
+    ## In this case 'defaultSinkAutoGrid(sink)' chooses a grid of 17 blocks
+    ## where each block is made of about 200 full rows each. This is a bad
+    ## choice for 2 reasons:
+    ##   (a) because 'TENx' uses a CSC representation, loading each block
+    ##       from 'TENx' requires loading the entire data in memory which
+    ##       is very expensive;
+    ##   (b) the above will be repeated for each block (17 times for this
+    ##       particular example).
+    ## So no surprise that the above is about 12x slower (158 s vs 13 s)
+    ## than something like:
+    writeZarrArray(TENx, chunkdim=c(100L, 100L), verbose=TRUE)
+
+    ## --- EXAMPLE 2 ---
+    ## This is also not very efficient (takes about 52 s):
+    writeTENxMatrix(t(TENx), verbose=TRUE)
+
+o Refactor the get/setHDF5Dump* stuff:
+  - Use same naming style than for the get/set_Zarr_realization_* stuff
+    in ZarrArray. So add new functions with the new names and deprecate
+    the get/setHDF5Dump* stuff in favor of the new one.
+  - TENxMatrix() uses "matrix" as default for its 'group' argument but
+    this is not consistent with what writeTENxMatrix() uses by default.
+    Note that the latter uses getHDF5DumpName() to get the group to use.
+    But maybe we should add get/setHDF5DumpGroup() and use that instead.
+    And we should make getHDF5DumpGroup() consistent with TENxMatrix()'s
+    default 'group'. Note that this is what we do in the ZarrArray package
+    for ZarrSparseMatrix()/writeZarrSparseMatrix(). However, in Zarr the
+    default 'group' is "/". Can we use the same default in the 2 packages?
+
+o Re-run inst/scripts/run_benchmarks.sh on kjohnson3, lconway, rex3, and xps15,
   and update HDF5Array_performance.Rmd.
 
-- Now that dimnames can be written to disk, make sure that matrix
+o Now that dimnames can be written to disk, make sure that matrix
   multiplication write the dimnames of the result to the HDF5 file.
 
-- Keep investigating interaction between chunk and block geometries and their
+o Keep investigating interaction between chunk and block geometries and their
   impact on block processing performance.
 
-- Add more unit tests.
+o Add more unit tests.
 
