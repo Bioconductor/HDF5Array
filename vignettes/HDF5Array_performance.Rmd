@@ -98,6 +98,16 @@ if they are not there yet:
 brain_s_path <- hub[["EH1039"]]
 brain_D_path <- hub[["EH1040"]]
 ```
+```{r recache_if_corrupted, include=FALSE}
+## These big HDF5 files sometimes end up corrupted in ExperimentHub's
+## cache in which case we download them again.
+res <- rhdf5::h5ls(brain_s_path)
+if (inherits(res, "try-error"))
+    brain_s_path <- hub[["EH1039", force=TRUE]]
+res <- rhdf5::h5ls(brain_D_path)
+if (inherits(res, "try-error"))
+    brain_D_path <- hub[["EH1040", force=TRUE]]
+```
 `brain_s_path` and `brain_D_path` are the paths to the downloaded files.
 
 
