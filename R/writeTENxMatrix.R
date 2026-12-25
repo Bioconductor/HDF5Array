@@ -183,10 +183,10 @@ setMethod("chunkdim", "TENxRealizationSink",
 
 .check_viewport <- function(viewport, sink)
 {
-    S4Arrays:::stop_if_viewport_on_2D_sink_is_not_full_height(sink, viewport)
+    S4Arrays:::stop_if_2D_viewport_not_full_height(sink, viewport)
     current_col_idx <- .get_current_col_idx(sink@filepath, sink@group)
-    S4Arrays:::stop_if_viewport_on_2D_sink_is_not_adj_to_prev(sink, viewport,
-                                                              current_col_idx)
+    S4Arrays:::stop_if_2D_viewport_not_adjacent_to_previous(sink, viewport,
+                                                            current_col_idx)
 }
 
 .append_data <- function(filepath, group, data)
